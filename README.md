@@ -124,6 +124,25 @@ tls_accept_with_key(cap conn, cap key:ecdsa_p384, chain_pem bytes)
 - Order `tls_close/2` before `conn_close/2` with `seq`, as bhttpd already does
   for `tls_accept`.
 
+## Published packages
+
+The library ships as two signed packages in one catalog published at
+<https://lpreimesberger.github.io/binaric-acme>. Trust keys are committed in
+[`keys/`](keys/).
+
+| package | effects | bundle id |
+| --- | --- | --- |
+| `binaric-acme-pure` | none (pure) | `4ea0189dd5a377fb62f4f6f237012265e40b3f9008051a61361e067ee7fab3ca` |
+| `binaric-acme-crypto` | `crypto` | `ab2bee31836d514293fb5021cf55de407c6201ecaf265f6784d984e0d692f0fa` |
+
+Both records are `seq` 1, license `MIT`, author fingerprint
+`d330227ca04ca3303d74d0ba31b67f207725f0b8c671b6077db85fb6a218e023`.
+
+```sh
+binaric pkg search --index https://lpreimesberger.github.io/binaric-acme \
+  --trust keys/catalog.bpub.json
+```
+
 ## Verification
 
 `test/oracle.py` (67 checks, all pass against the current sources):
