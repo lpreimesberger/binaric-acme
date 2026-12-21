@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "name": "binaric-acme",
+  "license": "MIT",
+  "copyright": [
+    "Copyright (c) 2026 Creative Artistic Technology Camp"
+  ],
+  "store": ".binaric",
+  "roots": {
+    "acme_jwk_p384": "acme_jwk_p384",
+    "acme_http01_key_auth": "acme_http01_key_auth",
+    "acme_jws_protected_jwk": "acme_jws_protected_jwk",
+    "acme_jws_protected_kid": "acme_jws_protected_kid",
+    "acme_jws_flattened_json": "acme_jws_flattened_json",
+    "acme_new_account_payload": "acme_new_account_payload",
+    "acme_new_order_payload": "acme_new_order_payload",
+    "acme_finalize_payload": "acme_finalize_payload",
+    "acme_jwk_thumbprint_p384": "acme_jwk_thumbprint_p384",
+    "acme_jws_sign_es384": "acme_jws_sign_es384"
+  },
+  "targets": {
+    "binaric-acme-pure": {
+      "kind": "bundle",
+      "roots": [
+        "acme_jwk_p384",
+        "acme_http01_key_auth",
+        "acme_jws_protected_jwk",
+        "acme_jws_protected_kid",
+        "acme_jws_flattened_json",
+        "acme_new_account_payload",
+        "acme_new_order_payload",
+        "acme_finalize_payload"
+      ],
+      "out": "dist/binaric-acme-pure.bnr",
+      "deny_effects": [
+        "io",
+        "kv",
+        "secret",
+        "clock",
+        "http",
+        "fs",
+        "net",
+        "crypto",
+        "hw",
+        "raw",
+        "sched",
+        "proc",
+        "env"
+      ]
+    },
+    "binaric-acme-crypto": {
+      "kind": "bundle",
+      "roots": [
+        "acme_jwk_thumbprint_p384",
+        "acme_jws_sign_es384"
+      ],
+      "out": "dist/binaric-acme-crypto.bnr",
+      "allow_effects": [
+        "crypto"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "name": "http01_rejects_traversal",
+      "root": "acme_http01_key_auth",
+      "args": [
+        "../etc/passwd",
+        "abc"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "http01_accepts_token",
+      "root": "acme_http01_key_auth",
+      "args": [
+        "abc_DEF-123",
+        "thumb"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "jwk_rejects_96_bytes",
+      "root": "acme_jwk_p384",
+      "args": [
+        "0x040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "order_rejects_empty",
+      "root": "acme_new_order_payload",
+      "args": [
+        ""
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "order_rejects_space",
+      "root": "acme_new_order_payload",
+      "args": [
+        "example .com"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "order_accepts_one",
+      "root": "acme_new_order_payload",
+      "args": [
+        "example.com"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "finalize_empty_csr",
+      "root": "acme_finalize_payload",
+      "args": [
+        "#x\"\""
+      ],
+      "expect_str": "{\"csr\":\"\"}"
+    }
+  ]
+}

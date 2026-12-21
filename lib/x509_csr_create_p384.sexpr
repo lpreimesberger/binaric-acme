@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Create a P-384 CSR without the private key ever leaving the host vault/TPM.
+; Builds the TBS, signs it with sign_ecdsa_p384 (raw 96-byte r||s), and
+; assembles the DER CertificationRequest.
+(program [crypto] ((%key (cap key:ecdsa_p384)) (%pub bytes) (%cn str) (%csv str)) -> ((cap key:ecdsa_p384) bool bytes i64)
+  ((%tbs_ok %tbs) (call @x509_csr_tbs_p384 %pub %cn %csv))
+  ((%key2 %sok %sig %serr) (bedrock sign_ecdsa_p384 %key %tbs))
+  ((%as_ok %csr) (call @x509_csr_assemble_p384 %tbs %sig))
+  (%ok (prim and (prim and %tbs_ok %sok) %as_ok))
+  (%einv (const i64 22))
+  (%err
+    (select %tbs_ok
+      (select %sok (select %as_ok (const i64 0) %einv) %serr)
+      %einv))
+  (%csr_final (select %ok %csr (const bytes #x"")))
+  (results %key2 %ok %csr_final %err))

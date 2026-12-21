@@ -1,0 +1,10 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; DER tag-length-value: single-byte tag + DER length + content.
+(program [] ((%tag i64) (%content bytes)) -> (bytes)
+  (%len (prim bytes_len %content))
+  (%lbytes (call @der_len_bytes %len))
+  (%t (prim bytes_of_u8 %tag))
+  (%out (prim bytes_concat %t %lbytes %content))
+  (results %out))

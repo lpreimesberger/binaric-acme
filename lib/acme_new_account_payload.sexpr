@@ -1,0 +1,16 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_new_account_payload: (contact_email, terms_agreed) -> newAccount JSON.
+;   {"termsOfServiceAgreed":true,"contact":["mailto:<email>"]}
+; The "contact" member is omitted when contact_email is empty. The email is
+; JSON-escaped. Pure.
+(program [] ((%email str) (%terms bool)) -> (str)
+  (%head_t (const str "{\"termsOfServiceAgreed\":true"))
+  (%head_f (const str "{\"termsOfServiceAgreed\":false"))
+  (%head (select %terms %head_t %head_f))
+  (%no_email (prim str_eq %email ""))
+  (%ee (call @json_escape %email))
+  (%contact_body (prim str_concat ",\"contact\":[\"mailto:" %ee "\"]"))
+  (%contact (select %no_email (const str "") %contact_body))
+  (%out (prim str_concat %head %contact "}"))
+  (results %out))

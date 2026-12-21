@@ -1,0 +1,34 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_urlsafe_ok: true iff the bytes are non-empty and every byte is in
+; [A-Za-z0-9_-]. Used for http-01 tokens (RFC 8555 s8.3, which also makes
+; /.well-known/acme-challenge/<token> path-traversal safe) and for the
+; base64url thumbprint. Internal helper, pure: bytes -> bool.
+(program [] ((%b bytes)) -> (bool)
+  (%n (prim bytes_len %b))
+  (%zero (const i64 0))
+  (%one (const i64 1))
+  (%tru (const bool true))
+  (%nonempty (prim lt %zero %n))
+  ((%fi %fok)
+    (theta ((%i i64 %zero) (%ok bool %tru))
+      ((%inr %c) (prim bytes_at %b %i))
+      (%ge48 (prim not (prim lt %c 48)))
+      (%digit (prim and %ge48 (prim lt %c 58)))
+      (%ge65 (prim not (prim lt %c 65)))
+      (%upper (prim and %ge65 (prim lt %c 91)))
+      (%ge97 (prim not (prim lt %c 97)))
+      (%lower (prim and %ge97 (prim lt %c 123)))
+      (%dash (prim eq %c 45))
+      (%under (prim eq %c 95))
+      (%cs0 (prim or %digit %upper))
+      (%cs1 (prim or %lower %dash))
+      (%cs2 (prim or %cs1 %under))
+      (%cs (prim or %cs0 %cs2))
+      (%good (prim and %inr %cs))
+      (%nok (prim and %ok %good))
+      (%ni (prim add %i %one))
+      (%cont (prim lt %ni %n))
+      (results %cont %ni %nok)))
+  (%all (prim and %nonempty %fok))
+  (results %all))

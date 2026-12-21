@@ -1,0 +1,8 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; json_escape: escape a string for use as a JSON string body (no surrounding
+; quotes). Escapes \" \\ \b \f \n \r \t and all other control bytes < 0x20
+; as lowercase \u00XX; preserves valid UTF-8. Pure: str -> str.
+(program [] ((%s str)) -> (str)
+  (%out (call @escape %s))
+  (results %out))

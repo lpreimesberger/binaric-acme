@@ -1,0 +1,12 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_jwk_thumbprint_p384: (bytes pubkey_sec1_97) -> (bool ok, str thumbprint_b64u).
+; RFC 7638 s3.1: base64url(SHA-256(canonical JWK)). The thumbprint uses SHA-256
+; even when the account signs with ES384. Pure apart from the sha256 bedrock.
+(program [crypto] ((%pub bytes)) -> (bool str)
+  ((%jok %jwk) (call @acme_jwk_p384 %pub))
+  (%jb (prim str_as_bytes %jwk))
+  (%h (bedrock sha256 %jb))
+  (%tp (call @base64url_encode %h))
+  (%out (select %jok %tp (const str "")))
+  (results %jok %out))

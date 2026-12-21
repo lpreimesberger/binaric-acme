@@ -1,0 +1,20 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Test wrapper: mint an ephemeral P-384 key, sign (protected, payload) with
+; acme_jws_sign_es384, destroy the key on every path, and return the JWS plus
+; the 97-byte public key. oracle.py checks the signature with Python
+; cryptography, so the Binaric signer is verified independently of this repo.
+(program [crypto] ((%rng (cap key_rng)) (%prot str) (%pay str)) -> ((cap key_rng) bool str bytes)
+  ((%rng1 %made) (bedrock keygen_ecdsa_p384 %rng))
+  ((%ok %jws %pub)
+    (match %made
+      (arm 0 (%k %pk)
+        ((%k1 %sok %json %serr) (call @acme_jws_sign_es384 %k %prot %pay))
+        ((%dok %derr) (bedrock key_destroy_ecdsa_p384/2 %k1))
+        (results %sok %json %pk))
+      (arm 1 (%kerr)
+        (%no (const bool false))
+        (%empty (const str ""))
+        (%nb (const bytes #x""))
+        (results %no %empty %nb))))
+  (results %rng1 %ok %jws %pub))

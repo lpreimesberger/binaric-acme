@@ -1,0 +1,11 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+(program [] ((%chunk buf) (%used i64) (%acc bytes)) -> (buf bytes)
+  (%fr (prim buf_freeze %chunk))
+  (%zero (const i64 0))
+  ((%sok %piece) (prim bytes_slice %fr %zero %used))
+  (%acc2 (prim bytes_concat %acc %piece))
+  (%cap (const i64 32768))
+  (%fill (const i64 0))
+  ((%nok %nchunk) (prim buf_new %cap %fill))
+  (results %nchunk %acc2))

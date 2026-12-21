@@ -1,0 +1,8 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_finalize_payload: (csr_der) -> {"csr":"<b64u(csr_der)>"} (RFC 8555 s7.4).
+; The CSR is DER, base64url-encoded without padding. Pure.
+(program [] ((%csr bytes)) -> (str)
+  (%b64 (call @base64url_encode %csr))
+  (%out (prim str_concat "{\"csr\":\"" %b64 "\"}"))
+  (results %out))

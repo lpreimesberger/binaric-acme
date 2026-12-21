@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Build the subjectAltName extension value (SEQUENCE OF GeneralName) from a
+; comma-separated DNS name list. Each name is trimmed of ASCII spaces and
+; validated. Rejects an empty csv, empty labels, whitespace, non-ASCII, and
+; control bytes.
+(program [] ((%csv str)) -> (bool bytes)
+  (%raw (prim str_as_bytes %csv))
+  (%len (prim bytes_len %raw))
+  (%comma (const i64 44))
+  (%neg1 (const i64 -1))
+  ((%i %pend %acc %ok)
+    (theta ((%li i64 (const i64 0)) (%lp i64 (const i64 -1)) (%lacc bytes (const bytes #x"")) (%lok bool (const bool true)))
+      (%do (prim lt %li %len))
+      ((%inr %b) (prim bytes_at %raw %li))
+      (%is_comma (prim eq %b %comma))
+      ((%np %na %nok)
+        (if (prim and %do %is_comma)
+          (then
+            ((%fa %fo) (call @san_name_append %raw %lp %li %lacc %lok))
+            (results (const i64 -1) %fa %fo))
+          (else
+            (%is_none (prim eq %lp %neg1))
+            (%npend (select %is_none %li %lp))
+            (results %npend %lacc %lok))))
+      (%ni (prim add %li (const i64 1)))
+      (results (select %do (prim lt %ni %len) (const bool false)) %ni %np %na %nok)))
+  ((%facc %fok) (call @san_name_append %raw %pend %len %acc %ok))
+  (%san_der (call @der_tlv (const i64 48) %facc))
+  (results %fok %san_der))

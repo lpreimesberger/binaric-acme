@@ -1,0 +1,28 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; RFC 2986 CertificationRequest assembly: converts a 96-byte raw r||s into the
+; DER ECDSA-Sig-Value SEQUENCE and emits
+; SEQUENCE { tbs_der, AlgorithmIdentifier(ecdsa-with-SHA384), BIT STRING }.
+(program [] ((%tbs bytes) (%sig bytes)) -> (bool bytes)
+  (%slen (prim bytes_len %sig))
+  (%len_ok (prim eq %slen (const i64 96)))
+  ((%r_ok %r) (prim bytes_slice %sig (const i64 0) (const i64 48)))
+  ((%s_ok %s) (prim bytes_slice %sig (const i64 48) (const i64 48)))
+  ((%dr_ok %r_der) (call @der_integer %r))
+  ((%ds_ok %s_der) (call @der_integer %s))
+  (%sig_body (prim bytes_concat %r_der %s_der))
+  (%der_sig (call @der_tlv (const i64 48) %sig_body))
+  (%oid_alg (const bytes #x"06082a8648ce3d040303"))
+  (%algorithm (call @der_tlv (const i64 48) %oid_alg))
+  (%zero (prim bytes_of_u8 (const i64 0)))
+  (%bit_body (prim bytes_concat %zero %der_sig))
+  (%bit_string (call @der_tlv (const i64 3) %bit_body))
+  (%csr_body (prim bytes_concat %tbs %algorithm %bit_string))
+  (%csr (call @der_tlv (const i64 48) %csr_body))
+  (%ok
+    (prim and
+      (prim and %len_ok %r_ok)
+      (prim and %s_ok (prim and %dr_ok %ds_ok))))
+  (%final (select %ok %csr (const bytes #x"")))
+  (results %ok %final))

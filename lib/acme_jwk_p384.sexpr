@@ -1,0 +1,34 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_jwk_p384: (bytes pubkey_sec1_97) -> (bool ok, str jwk_json).
+; Requires a 97-byte uncompressed SEC1 point (first byte 0x04) and returns the
+; RFC 7638 canonical JWK with keys in lexicographic order and no whitespace:
+;   {"crv":"P-384","kty":"EC","x":"<b64u(48B)>","y":"<b64u(48B)>"}
+; Coordinates are unpadded base64url (RFC 4648 s5). Pure.
+(program [] ((%pub bytes)) -> (bool str)
+  (%n (prim bytes_len %pub))
+  (%k1 (const i64 1))
+  (%k4 (const i64 4))
+  (%k48 (const i64 48))
+  (%k49 (const i64 49))
+  (%k97 (const i64 97))
+  (%fb (const bool false))
+  (%fs (const str ""))
+  ((%inb %tag) (prim bytes_at %pub 0))
+  (%len_ok (prim eq %n %k97))
+  (%tag_ok (prim eq %tag %k4))
+  (%valid (prim and (prim and %len_ok %inb) %tag_ok))
+  ((%ok %jwk)
+    (if %valid
+      (then
+        ((%okx %x) (prim bytes_slice %pub %k1 %k48))
+        ((%oky %y) (prim bytes_slice %pub %k49 %k48))
+        (%xb (call @base64url_encode %x))
+        (%yb (call @base64url_encode %y))
+        (%p1 (prim str_concat "{\"crv\":\"P-384\",\"kty\":\"EC\",\"x\":\"" %xb))
+        (%j (prim str_concat %p1 "\",\"y\":\"" %yb "\"}"))
+        (%okv (prim and %okx %oky))
+        (results %okv %j))
+      (else
+        (results %fb %fs))))
+  (results %ok %jwk))

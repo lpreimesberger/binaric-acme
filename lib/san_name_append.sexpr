@@ -1,0 +1,26 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Build one DNS GeneralName TLV ([2] IMPLICIT IA5String, 0x82) from a raw
+; comma-split slice, trimming ASCII spaces and validating the name. Appends to
+; acc and threads ok; on an invalid/empty name returns (acc, false).
+(program [] ((%raw bytes) (%start i64) (%end i64) (%acc bytes) (%ok bool)) -> (bytes bool)
+  (%count (prim sub %end %start))
+  (%bad (prim or (prim lt %start (const i64 0)) (prim lt %count (const i64 1))))
+  ((%nacc %nok)
+    (if %bad
+      (then
+        (results %acc (const bool false)))
+      (else
+        ((%sok %slice) (prim bytes_slice %raw %start %count))
+        ((%tok %trimmed) (call @trim_ascii_spaces %slice))
+        (%tlen (prim bytes_len %trimmed))
+        (%valid (call @validate_dns_name %trimmed))
+        (%ok2 (prim and (prim and %sok %tok) %valid))
+        (%t82 (prim bytes_of_u8 (const i64 130)))
+        (%lbytes (call @der_len_bytes %tlen))
+        (%tlv (prim bytes_concat %t82 %lbytes %trimmed))
+        (%new_acc (select %ok2 (prim bytes_concat %acc %tlv) %acc))
+        (%new_ok (prim and %ok %ok2))
+        (results %new_acc %new_ok))))
+  (results %nacc %nok))

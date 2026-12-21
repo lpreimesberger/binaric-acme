@@ -1,0 +1,16 @@
+{
+  "region_args": {
+    "0:0": "%email",
+    "0:1": "%terms"
+  },
+  "node_outputs": {
+    "10:0": "%contact_body",
+    "11:0": "%contact",
+    "13:0": "%out",
+    "4:0": "%head_t",
+    "5:0": "%head_f",
+    "6:0": "%no_email",
+    "7:0": "%head",
+    "8:0": "%ee"
+  }
+}

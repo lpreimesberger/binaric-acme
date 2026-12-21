@@ -1,0 +1,9 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; json_quote: return "<json_escape(s)>". Pure: str -> str.
+(program [] ((%s str)) -> (str)
+  (%quote (const str "\""))
+  (%e (call @json_escape %s))
+  (%a (prim str_concat %quote %e))
+  (%out (prim str_concat %a %quote))
+  (results %out))

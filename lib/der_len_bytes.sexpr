@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; DER length-of-content encoding. len < 128 -> single byte; len < 256 -> 0x81 len;
+; else (<= 65535) -> 0x82 hi lo. Returns empty bytes for out-of-range lengths.
+(program [] ((%len i64)) -> (bytes)
+  (%l128 (const i64 128))
+  (%l256 (const i64 256))
+  (%is_short (prim lt %len %l128))
+  (%is_1b (prim lt %len %l256))
+  (%short_bytes (prim bytes_of_u8 %len))
+  (%one_byte_form
+    (prim bytes_concat
+      (prim bytes_of_u8 (const i64 129))
+      (prim bytes_of_u8 %len)))
+  (%hi (prim shr_u %len (const i64 8)))
+  (%lo (prim bitand %len (const i64 255)))
+  (%two_byte_form
+    (prim bytes_concat
+      (prim bytes_of_u8 (const i64 130))
+      (prim bytes_of_u8 %hi)
+      (prim bytes_of_u8 %lo)))
+  (%non_short (select %is_1b %one_byte_form %two_byte_form))
+  (%result (select %is_short %short_bytes %non_short))
+  (results %result))

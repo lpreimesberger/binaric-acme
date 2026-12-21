@@ -1,0 +1,10 @@
+{
+  "region_args": {
+    "0:0": "%prot",
+    "0:1": "%pay",
+    "0:2": "%sig"
+  },
+  "node_outputs": {
+    "9:0": "%out"
+  }
+}

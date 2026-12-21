@@ -1,0 +1,18 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; DER INTEGER from raw big-endian bytes; prepends 0x00 when the high bit is set
+; so the value is not read as negative. Returns (false, empty) on empty input.
+(program [] ((%raw bytes)) -> (bool bytes)
+  (%len (prim bytes_len %raw))
+  (%gt0 (prim lt (const i64 0) %len))
+  ((%inr %b0) (prim bytes_at %raw (const i64 0)))
+  (%high (prim lt (const i64 127) %b0))
+  (%pad (prim and %inr %high))
+  (%zero (prim bytes_of_u8 (const i64 0)))
+  (%padded (prim bytes_concat %zero %raw))
+  (%content (select %pad %padded %raw))
+  (%der (call @der_tlv (const i64 2) %content))
+  (%ok (prim and %gt0 %inr))
+  (%final (select %ok %der (const bytes #x"")))
+  (results %ok %final))

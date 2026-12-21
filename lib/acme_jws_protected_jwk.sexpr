@@ -1,0 +1,12 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_jws_protected_jwk: (nonce, url, jwk_json) -> protected header JSON for
+; requests that carry the public key inline (newAccount, revokeCert):
+;   {"alg":"ES384","jwk":<jwk_json>,"nonce":"<nonce>","url":"<url>"}
+; nonce and url are JSON-escaped. jwk_json is already canonical JSON and is
+; embedded as-is. Pure.
+(program [] ((%nonce str) (%url str) (%jwk str)) -> (str)
+  (%ne (call @json_escape %nonce))
+  (%ue (call @json_escape %url))
+  (%out (prim str_concat "{\"alg\":\"ES384\",\"jwk\":" %jwk ",\"nonce\":\"" %ne "\",\"url\":\"" %ue "\"}"))
+  (results %out))
