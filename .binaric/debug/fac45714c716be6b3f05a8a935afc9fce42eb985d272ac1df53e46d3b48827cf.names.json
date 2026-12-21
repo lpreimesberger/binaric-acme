@@ -1,0 +1,12 @@
+{
+  "region_args": {
+    "0:0": "%tag",
+    "0:1": "%content"
+  },
+  "node_outputs": {
+    "0:0": "%len",
+    "1:0": "%t",
+    "2:0": "%lbytes",
+    "4:0": "%out"
+  }
+}

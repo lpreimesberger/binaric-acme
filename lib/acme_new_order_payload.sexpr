@@ -1,0 +1,49 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_new_order_payload: (domains_csv) -> (bool ok, str json).
+; Splits on ',' and emits {"identifiers":[{"type":"dns","value":"..."},...]}.
+; Every name must pass acme_dns_name_ok. An empty list, an empty entry, or any
+; invalid name gives ok=false and json "". Pure.
+;
+; One theta walks bytes 0..n inclusive. Index n is a virtual separator, so the
+; final name is flushed. Only validated names (charset [A-Za-z0-9.-]) reach
+; the JSON, so no escaping is needed.
+(program [] ((%csv str)) -> (bool str)
+  (%b (prim str_as_bytes %csv))
+  (%n (prim bytes_len %b))
+  (%zero (const i64 0))
+  (%one (const i64 1))
+  (%tru (const bool true))
+  (%comma (const i64 44))
+  (%empty (const str ""))
+  (%comma_s (const str ","))
+  (%ob (const str "{\"type\":\"dns\",\"value\":\""))
+  (%cb (const str "\"}"))
+  ((%fi %fseg %facc %fcnt %fok)
+    (theta ((%i i64 %zero) (%seg i64 %zero) (%acc str %empty) (%cnt i64 %zero) (%ok bool %tru))
+      ((%inr %c) (prim bytes_at %b %i))
+      (%is_end (prim not %inr))
+      (%is_comma (prim eq %c %comma))
+      (%is_sep (prim or %is_end %is_comma))
+      (%ni (prim add %i %one))
+      (%seglen (prim sub %i %seg))
+      ((%sbok %seg_b) (prim bytes_slice %b %seg %seglen))
+      ((%st_ok %st_acc %st_cnt %st_seg)
+        (if %is_sep
+          (then
+            ((%dok %dname) (prim str_from_bytes %seg_b))
+            (%vok (call @acme_dns_name_ok %seg_b))
+            (%sep (select (prim lt %zero %cnt) %comma_s %empty))
+            (%obj (prim str_concat %sep %ob %dname %cb))
+            (%acc2 (prim str_concat %acc %obj))
+            (%ok2 (prim and (prim and %ok %sbok) (prim and %vok %dok)))
+            (results %ok2 %acc2 (prim add %cnt %one) %ni))
+          (else
+            (results %ok %acc %cnt %seg))))
+      (%cont (prim lt %i %n))
+      (results %cont %ni %st_seg %st_acc %st_cnt %st_ok)))
+  (%has (prim lt %zero %fcnt))
+  (%all (prim and %fok %has))
+  (%body (prim str_concat "{\"identifiers\":[" %facc "]}"))
+  (%out (select %all %body %empty))
+  (results %all %out))

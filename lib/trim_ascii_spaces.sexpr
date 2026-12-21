@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Trim leading/trailing ASCII spaces (0x20). Returns (false, empty) when the
+; result is empty (including an all-whitespace or empty input).
+(program [] ((%b bytes)) -> (bool bytes)
+  (%len (prim bytes_len %b))
+  ; first non-space index (== len when all spaces or empty)
+  ((%start)
+    (theta ((%ls i64 (const i64 0)))
+      (%do (prim lt %ls %len))
+      ((%inr %byte) (prim bytes_at %b %ls))
+      (%is_sp (prim eq %byte (const i64 32)))
+      (%keep (prim and %inr %is_sp))
+      (%ns (select %keep (prim add %ls (const i64 1)) %ls))
+      (results (select %do %keep (const bool false)) %ns)))
+  ; one past the last non-space byte (0 when all spaces or empty)
+  ((%i %end)
+    (theta ((%li i64 (const i64 0)) (%le i64 (const i64 0)))
+      (%do (prim lt %li %len))
+      ((%inr %byte) (prim bytes_at %b %li))
+      (%is_sp (prim eq %byte (const i64 32)))
+      (%is_ns (prim and %inr (prim not %is_sp)))
+      (%ne (select %is_ns (prim add %li (const i64 1)) %le))
+      (%ni (prim add %li (const i64 1)))
+      (results (select %do (prim lt %ni %len) (const bool false)) %ni %ne)))
+  (%count (prim sub %end %start))
+  (%empty (prim lt %count (const i64 1)))
+  ((%sok %out) (prim bytes_slice %b %start %count))
+  (%ok (prim and (prim not %empty) %sok))
+  (results %ok %out))

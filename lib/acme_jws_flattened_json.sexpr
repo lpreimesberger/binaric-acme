@@ -1,0 +1,10 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_jws_flattened_json: (b64u_protected, b64u_payload, b64u_sig) -> RFC 7515
+; s7.2.2 flattened JWS serialization:
+;   {"protected":"...","payload":"...","signature":"..."}
+; Inputs must already be base64url text. An empty payload stays "" (POST-as-GET,
+; RFC 8555 s6.3), never omitted and never {}. Pure.
+(program [] ((%prot str) (%pay str) (%sig str)) -> (str)
+  (%out (prim str_concat "{\"protected\":\"" %prot "\",\"payload\":\"" %pay "\",\"signature\":\"" %sig "\"}"))
+  (results %out))

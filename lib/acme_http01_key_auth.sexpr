@@ -1,0 +1,16 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_http01_key_auth: (str token, str thumbprint_b64u) -> (bool ok, str key_auth).
+; RFC 8555 s8.1: key_auth = token "." thumbprint. The token must be non-empty
+; and only [A-Za-z0-9_-], so it is safe as a path segment under
+; /.well-known/acme-challenge/. Pure.
+(program [] ((%token str) (%thumb str)) -> (bool str)
+  (%tb (prim str_as_bytes %token))
+  (%hb (prim str_as_bytes %thumb))
+  (%okt (call @acme_urlsafe_ok %tb))
+  (%okh (call @acme_urlsafe_ok %hb))
+  (%ok (prim and %okt %okh))
+  (%dot (const str "."))
+  (%ka (prim str_concat %token %dot %thumb))
+  (%out (select %ok %ka (const str "")))
+  (results %ok %out))

@@ -1,0 +1,44 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_dns_name_ok: strict DNS identifier check for ACME newOrder.
+; Accepts 1..253 bytes of [A-Za-z0-9.-], no empty labels (no leading dot,
+; no trailing dot, no ".."), and each label at most 63 bytes. Whitespace,
+; control bytes, quotes and '*' are rejected. '*' is excluded on purpose:
+; RFC 8555 s8.4 requires dns-01 for wildcard names, so http-01 never issues
+; them. Internal helper, pure: bytes -> bool.
+(program [] ((%b bytes)) -> (bool)
+  (%n (prim bytes_len %b))
+  (%zero (const i64 0))
+  (%one (const i64 1))
+  (%tru (const bool true))
+  (%k63 (const i64 63))
+  (%nonempty (prim lt %zero %n))
+  (%len_ok (prim lt %n 254))
+  ((%fi %fok %fll %fpd)
+    (theta ((%i i64 %zero) (%ok bool %tru) (%ll i64 %zero) (%pd bool %tru))
+      ((%inr %c) (prim bytes_at %b %i))
+      (%isdot (prim eq %c 46))
+      (%ge48 (prim not (prim lt %c 48)))
+      (%digit (prim and %ge48 (prim lt %c 58)))
+      (%ge65 (prim not (prim lt %c 65)))
+      (%upper (prim and %ge65 (prim lt %c 91)))
+      (%ge97 (prim not (prim lt %c 97)))
+      (%lower (prim and %ge97 (prim lt %c 123)))
+      (%dash (prim eq %c 45))
+      (%cs0 (prim or %digit %upper))
+      (%cs1 (prim or %lower %dash))
+      (%cs (prim or %cs0 (prim or %cs1 %isdot)))
+      (%emptylbl (prim and %isdot %pd))
+      (%ll1 (prim add %ll %one))
+      (%llnext (select %isdot %zero %ll1))
+      (%toolong (prim lt %k63 %llnext))
+      (%g0 (prim and %inr %cs))
+      (%g1 (prim and %g0 (prim not %emptylbl)))
+      (%g2 (prim and %g1 (prim not %toolong)))
+      (%nok (prim and %ok %g2))
+      (%ni (prim add %i %one))
+      (%cont (prim lt %ni %n))
+      (results %cont %ni %nok %llnext %isdot)))
+  (%no_trailing_dot (prim not %fpd))
+  (%all (prim and (prim and %nonempty %fok) (prim and %no_trailing_dot %len_ok)))
+  (results %all))

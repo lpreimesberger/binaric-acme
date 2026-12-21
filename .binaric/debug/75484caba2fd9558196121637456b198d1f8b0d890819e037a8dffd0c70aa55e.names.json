@@ -1,0 +1,18 @@
+{
+  "region_args": {
+    "0:0": "%len"
+  },
+  "node_outputs": {
+    "0:0": "%l256",
+    "11:0": "%one_byte_form",
+    "14:0": "%hi",
+    "17:0": "%two_byte_form",
+    "18:0": "%non_short",
+    "19:0": "%result",
+    "2:0": "%l128",
+    "6:0": "%lo",
+    "7:0": "%is_1b",
+    "8:0": "%is_short",
+    "9:0": "%short_bytes"
+  }
+}

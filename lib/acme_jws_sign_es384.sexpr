@@ -1,0 +1,23 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_jws_sign_es384: (cap key:ecdsa_p384, str protected_json, str payload_json)
+;   -> (cap key:ecdsa_p384, bool ok, str jws_json, i64 err).
+; signing_input = b64u(protected) "." b64u(payload); an empty payload stays ""
+; (POST-as-GET). The signature is ECDSA P-384 over SHA-384 of the signing input,
+; 96-byte raw r||s, base64url-encoded. The key stays sealed: only the cap moves.
+(program [crypto] ((%key (cap key:ecdsa_p384)) (%prot str) (%pay str)) -> ((cap key:ecdsa_p384) bool str i64)
+  (%pb (prim str_as_bytes %prot))
+  (%prot_enc (call @base64url_encode %pb))
+  (%pay_empty (prim str_eq %pay ""))
+  (%payb (prim str_as_bytes %pay))
+  (%pay_raw (call @base64url_encode %payb))
+  (%pay_enc (select %pay_empty (const str "") %pay_raw))
+  (%dot (const str "."))
+  (%signing (prim str_concat %prot_enc %dot %pay_enc))
+  (%signing_b (prim str_as_bytes %signing))
+  ((%key2 %sok %sig %serr) (bedrock sign_ecdsa_p384 %key %signing_b))
+  (%sig_enc (call @base64url_encode %sig))
+  (%jws (call @acme_jws_flattened_json %prot_enc %pay_enc %sig_enc))
+  (%json (select %sok %jws (const str "")))
+  (%err (select %sok (const i64 0) %serr))
+  (results %key2 %sok %json %err))

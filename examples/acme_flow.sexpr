@@ -1,0 +1,35 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; End-to-end example, step 1 of RFC 8555 issuance: build the signed newAccount
+; request body for an account key that stays sealed in the keystore.
+;
+;   JWK      = acme_jwk_p384(pub)                       (pure, RFC 7638)
+;   protected= acme_jws_protected_jwk(nonce, url, jwk)  (pure)
+;   payload  = acme_new_account_payload(email, true)    (pure)
+;   JWS      = acme_jws_sign_es384(key, protected, payload)  (crypto)
+;
+; POST the result to newAccount with Content-Type: application/jose+json.
+; Later requests use acme_jws_protected_kid with the account URL (kid) instead.
+;
+;   binaric run examples/acme_flow.sexpr --store .binaric \
+;     --key-slot account=file:///path/account.key  account '<replay-nonce>' \
+;     'https://acme-staging-v02.api.letsencrypt.org/acme/new-acct' 'ops@example.test'
+(program [crypto] ((%ks (cap keystore)) (%slot str) (%nonce str) (%url str) (%email str)) -> ((cap keystore) bool str)
+  ((%ks1 %opened) (bedrock key_open_ecdsa_p384 %ks %slot))
+  ((%ok %json)
+    (match %opened
+      (arm 0 (%k %pk)
+        ((%jok %jwk) (call @acme_jwk_p384 %pk))
+        (%t (const bool true))
+        (%prot (call @acme_jws_protected_jwk %nonce %url %jwk))
+        (%pay (call @acme_new_account_payload %email %t))
+        ((%k1 %sok %jws %serr) (call @acme_jws_sign_es384 %k %prot %pay))
+        ((%rok %rerr) (bedrock key_release_ecdsa_p384/2 %k1))
+        (%both (prim and %jok %sok))
+        (%out (select %both %jws (const str "")))
+        (results %both %out))
+      (arm 1 (%kerr)
+        (%no (const bool false))
+        (%empty (const str ""))
+        (results %no %empty))))
+  (results %ks1 %ok %json))

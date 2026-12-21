@@ -1,0 +1,12 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; acme_jws_protected_kid: (nonce, url, kid) -> protected header JSON for every
+; request after account registration:
+;   {"alg":"ES384","kid":"<kid>","nonce":"<nonce>","url":"<url>"}
+; All three strings are JSON-escaped. Pure.
+(program [] ((%nonce str) (%url str) (%kid str)) -> (str)
+  (%ne (call @json_escape %nonce))
+  (%ue (call @json_escape %url))
+  (%ke (call @json_escape %kid))
+  (%out (prim str_concat "{\"alg\":\"ES384\",\"kid\":\"" %ke "\",\"nonce\":\"" %ne "\",\"url\":\"" %ue "\"}"))
+  (results %out))

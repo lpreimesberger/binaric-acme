@@ -1,0 +1,23 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+; Example: build a DER CSR for a leaf TLS key that stays sealed in the keystore.
+; Uses binaric-x509 x509_csr_create_p384, which signs the CSR with the sealed
+; key. Returns the DER CSR (for acme_finalize_payload) and the 97-byte public
+; key (to check the issued certificate against the sealed key).
+;
+;   binaric run examples/acme_csr_keyed.sexpr --store .binaric \
+;     --key-slot leaf=file:///path/leaf.key  leaf example.test example.test
+(program [crypto] ((%ks (cap keystore)) (%slot str) (%cn str) (%csv str)) -> ((cap keystore) bool bytes bytes)
+  ((%ks1 %opened) (bedrock key_open_ecdsa_p384 %ks %slot))
+  ((%ok %csr %pub)
+    (match %opened
+      (arm 0 (%k %pk)
+        ((%k1 %cok %der %cerr) (call @x509_csr_create_p384 %k %pk %cn %csv))
+        ((%rok %rerr) (bedrock key_release_ecdsa_p384/2 %k1))
+        (results %cok %der %pk))
+      (arm 1 (%kerr)
+        (%no (const bool false))
+        (%nb (const bytes #x""))
+        (%nb2 (const bytes #x""))
+        (results %no %nb %nb2))))
+  (results %ks1 %ok %csr %pub))

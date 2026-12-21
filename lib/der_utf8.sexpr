@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; DER UTF8String (0x0c) from a str.
+(program [] ((%s str)) -> (bytes)
+  (%b (prim str_as_bytes %s))
+  (%out (call @der_tlv (const i64 12) %b))
+  (results %out))

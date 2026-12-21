@@ -1,0 +1,57 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; RFC 2986 CertificationRequestInfo (TBS) for a P-384 key. Validates the 97-byte
+; uncompressed SEC1 pubkey (0x04 ...), builds the subject (CN, or empty SEQUENCE
+; when cn is empty), P-384 SubjectPublicKeyInfo, and the [0] IMPLICIT attributes
+; carrying extensionRequest -> subjectAltName for each comma-separated DNS name.
+(program [] ((%pub bytes) (%cn str) (%csv str)) -> (bool bytes)
+  ; pubkey validation
+  (%plen (prim bytes_len %pub))
+  (%len_ok (prim eq %plen (const i64 97)))
+  ((%b0_inr %b0) (prim bytes_at %pub (const i64 0)))
+  (%b0_ok (prim and %b0_inr (prim eq %b0 (const i64 4))))
+  (%pub_ok (prim and %len_ok %b0_ok))
+  ; subjectAltName extension value
+  ((%san_ok %san_der) (call @san_ext_value %csv))
+  ; Extension = SEQUENCE { OID subjectAltName, OCTET STRING san_der }
+  (%oid_san (const bytes #x"0603551d11"))
+  (%extn_value (call @der_tlv (const i64 4) %san_der))
+  (%ext_body (prim bytes_concat %oid_san %extn_value))
+  (%extension (call @der_tlv (const i64 48) %ext_body))
+  ; ExtensionRequest = SEQUENCE { Extension }
+  (%ext_request (call @der_tlv (const i64 48) %extension))
+  ; Attribute = SEQUENCE { OID extensionRequest, SET { ExtensionRequest } }
+  (%oid_extreq (const bytes #x"06092a864886f70d01090e"))
+  (%set (call @der_tlv (const i64 49) %ext_request))
+  (%attr_body (prim bytes_concat %oid_extreq %set))
+  (%attribute (call @der_tlv (const i64 48) %attr_body))
+  ; attributes = [0] IMPLICIT SET OF Attribute (0xA0)
+  (%attributes (call @der_tlv (const i64 160) %attribute))
+  ; subject
+  (%cn_empty (prim str_eq %cn (const str "")))
+  (%cn_utf8 (call @der_utf8 %cn))
+  (%oid_cn (const bytes #x"0603550403"))
+  (%atv_body (prim bytes_concat %oid_cn %cn_utf8))
+  (%atv (call @der_tlv (const i64 48) %atv_body))
+  (%rdn (call @der_tlv (const i64 49) %atv))
+  (%subject_nonempty (call @der_tlv (const i64 48) %rdn))
+  (%subject_empty (const bytes #x"3000"))
+  (%subject (select %cn_empty %subject_empty %subject_nonempty))
+  ; SubjectPublicKeyInfo
+  (%oid_ecpub (const bytes #x"06072a8648ce3d0201"))
+  (%oid_p384 (const bytes #x"06052b81040022"))
+  (%alg_body (prim bytes_concat %oid_ecpub %oid_p384))
+  (%algorithm (call @der_tlv (const i64 48) %alg_body))
+  (%zero_byte (prim bytes_of_u8 (const i64 0)))
+  (%bit_body (prim bytes_concat %zero_byte %pub))
+  (%bit_string (call @der_tlv (const i64 3) %bit_body))
+  (%spki_body (prim bytes_concat %algorithm %bit_string))
+  (%spki (call @der_tlv (const i64 48) %spki_body))
+  ; version 0 and full TBS
+  (%version (const bytes #x"020100"))
+  (%tbs_body (prim bytes_concat %version %subject %spki %attributes))
+  (%tbs (call @der_tlv (const i64 48) %tbs_body))
+  (%ok (prim and %pub_ok %san_ok))
+  (%tbs_final (select %ok %tbs (const bytes #x"")))
+  (results %ok %tbs_final))
